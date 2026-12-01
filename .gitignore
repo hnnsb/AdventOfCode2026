@@ -1,0 +1,7 @@
+*.in
+*.ex
+*.out
+
+__pycache__/
+
+.vscode/
