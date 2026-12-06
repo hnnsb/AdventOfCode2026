@@ -24,7 +24,6 @@ def print_matrix(m):
 class NDMatrix:
     # TODO
     # transpose
-    # print for higher dimensions
     def __init__(self, data):
         self._validate_dimensions(data)
         self.data = data
@@ -71,18 +70,22 @@ class NDMatrix:
                         "All sublists at each dimension must have the same size.")
                 self._validate_dimensions(sublist)
 
-    def in_bounds(self, r, c):
-        """Check if (r, c) is within the bounds of the matrix.
+    def in_bounds(self, *args):
+        """Check if the given coordinates are within the bounds of the matrix.
 
         Args:
-            r (int): row index
-            c (int): column index
+            *args: Variable length argument list representing the coordinates.
 
         Returns:
-            bool: True if (r, c) is within bounds, False otherwise
+            bool: True if the coordinates are within bounds, False otherwise.
         """
-        R, C = self.dim
-        return 0 <= r < R and 0 <= c < C
+        if len(args) != len(self.dim):
+            raise ValueError("Number of coordinates does not match matrix dimensions.")
+
+        for i, (coord, dim) in enumerate(zip(args, self.dim)):
+            if not (0 <= coord < dim):
+                return False
+        return True
 
     def direct_neighbours(self, r: int, c: int) -> Generator[tuple[int, int]]:
         """
@@ -95,6 +98,9 @@ class NDMatrix:
         Yields:
             tuple(int, int): neighboring cell coordinates
         """
+        if len(self.dim) != 2:
+            raise ValueError("Matrix must be exactly 2D to have direct neighbors.")
+
         yield from self._neighbors(r, c, DIRS)
 
     def all_neighbours(self, r: int, c: int) -> Generator[tuple[int, int]]:
@@ -108,12 +114,31 @@ class NDMatrix:
         Yields:
             tuple(int, int): neighboring cell coordinates
         """
+        if len(self.dim) != 2:
+            raise ValueError("Matrix must be exactly 2D to have all neighbors.")
+
         yield from self._neighbors(r, c, DIRS8)
 
     def _neighbors(self, r, c, dirs):
         for dr, dc in dirs:
-            if self.inBounds(r+dr, c+dc):
+            if self.in_bounds(r+dr, c+dc):
                 yield (r+dr, c+dc)
+
+    def find(self, target):
+        """
+        Find the first occurrence of target and return its coordinates.
+        """
+        def _find(data, coordinates):
+            if isinstance(data, list):
+                for index, item in enumerate(data):
+                    result = _find(item, coordinates + (index,))
+                    if result is not None:
+                        return result
+            elif data == target:
+                return coordinates
+
+        result = _find(self.data, ())
+        return result if result is not None else (-1,) * len(self.dim)
 
     @property
     def dim(self):
@@ -138,3 +163,4 @@ if __name__ == "__main__":
         m2d = NDMatrix(l3d[0])
     except ValueError as e:
         assert True, "Should raise Error"
+    print(NDMatrix(l3d))
